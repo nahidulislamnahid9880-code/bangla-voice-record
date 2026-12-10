@@ -107,27 +107,39 @@ async def _gemini_tts(text: str) -> bytes:
 
     Sends the Dhaka-Bengali presenter style + languageCode bn-IN.
     Tries the primary model first, then the fallback model.
+    NOTE: gemini-2.5-flash-preview-tts does NOT support speechMetadata
+    (HTTP 400 INVALID_ARGUMENT) — for that model the style goes in the
+    text instead. Verified live 2026-12-11 ~00:02: fallback + style-in-text
+    returned audio while the primary was 429 (quota).
     """
     if not GEMINI_API_KEY:
         raise RuntimeError("gemini key missing")
-    part = {"text": text}
-    if GEMINI_TTS_STYLE:
-        part["speechMetadata"] = {"style": GEMINI_TTS_STYLE}
-    payload = {
-        "contents": [{"parts": [part]}],
-        "generationConfig": {
-            "responseModalities": ["AUDIO"],
-            "speechConfig": {
-                "languageCode": "bn-IN",
-                "voiceConfig": {
-                    "prebuiltVoiceConfig": {"voiceName": GEMINI_TTS_VOICE}
-                },
-            },
-        },
-    }
+    models = [
+        (GEMINI_TTS_MODEL, True),  # speechMetadata style
+        (GEMINI_TTS_FALLBACK_MODEL, False),  # style in text
+    ]
     last_err = "no model tried"
-    async with httpx.AsyncClient(timeout=60.0) as client:
-        for model in [GEMINI_TTS_MODEL, GEMINI_TTS_FALLBACK_MODEL]:
+    async with httpx.AsyncClient(timeout=90.0) as client:
+        for model, use_meta in models:
+            part = {"text": text}
+            if use_meta and GEMINI_TTS_STYLE:
+                part["speechMetadata"] = {"style": GEMINI_TTS_STYLE}
+            elif GEMINI_TTS_STYLE:
+                part["text"] = GEMINI_TTS_STYLE + "\n\n" + text
+            payload = {
+                "contents": [{"parts": [part]}],
+                "generationConfig": {
+                    "responseModalities": ["AUDIO"],
+                    "speechConfig": {
+                        "languageCode": "bn-IN",
+                        "voiceConfig": {
+                            "prebuiltVoiceConfig": {
+                                "voiceName": GEMINI_TTS_VOICE
+                            }
+                        },
+                    },
+                },
+            }
             resp = await client.post(
                 "https://generativelanguage.googleapis.com/v1beta/models/"
                 f"{model}:generateContent",
