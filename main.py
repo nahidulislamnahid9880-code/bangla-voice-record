@@ -41,9 +41,9 @@ VOICES = {
     # ElevenLabs default female voice (Rachel). v3 detects Bengali from text.
     # Free tier can only use default voices via API, not library voices.
     "eleven": ("21m00Tcm4TlvDq8ikWAM", "মানুষের মতো (মেয়ে)", "elevenlabs"),
-    # Gemini TTS female voice (Aoede). Different engine, worth trying
-    # when ElevenLabs voices do not sound good enough.
-    "gemini": ("Aoede", "জেমিনি (মেয়ে)", "gemini"),
+    # Gemini TTS female voice (Zephyr). Chosen by Abdul 2026-12-10 ~23:54:
+    # the first of the two styled samples (Zephyr) sounded right.
+    "gemini": ("Zephyr", "জেমিনি (মেয়ে)", "gemini"),
 }
 
 ELEVENLABS_API_KEY = os.environ.get("ELEVENLABS_API_KEY", "").strip()
